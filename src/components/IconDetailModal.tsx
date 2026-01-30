@@ -25,7 +25,23 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
   return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
 }
 
-/** Descarga el PNG redimensionado al tamaño seleccionado (24, 40 o 56 px) */
+/** Draws image on canvas preserving aspect ratio (fit inside box, centered) */
+function drawImageFit(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  boxSize: number
+): void {
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  const scale = Math.min(boxSize / w, boxSize / h);
+  const drawWidth = w * scale;
+  const drawHeight = h * scale;
+  const x = (boxSize - drawWidth) / 2;
+  const y = (boxSize - drawHeight) / 2;
+  ctx.drawImage(img, 0, 0, w, h, x, y, drawWidth, drawHeight);
+}
+
+/** Descarga el PNG al tamaño seleccionado manteniendo aspect ratio */
 async function downloadGradient(iconId: string, pixelSize: number): Promise<void> {
   const url = getIconSrc(iconId);
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -41,7 +57,7 @@ async function downloadGradient(iconId: string, pixelSize: number): Promise<void
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas not available');
 
-  ctx.drawImage(img, 0, 0, pixelSize, pixelSize);
+  drawImageFit(ctx, img, pixelSize);
 
   const blob = await new Promise<Blob | null>((resolve) => {
     canvas.toBlob(resolve, 'image/png', 1);
@@ -74,7 +90,7 @@ async function downloadSolid(iconId: string, hexColor: string, pixelSize: number
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas not available');
 
-  ctx.drawImage(img, 0, 0, pixelSize, pixelSize);
+  drawImageFit(ctx, img, pixelSize);
   const imageData = ctx.getImageData(0, 0, pixelSize, pixelSize);
   const data = imageData.data;
   const { r, g, b } = hexToRgb(hexColor);
